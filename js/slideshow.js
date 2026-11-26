@@ -18,10 +18,6 @@ var slideshowElems = document.getElementsByClassName("spacePix");
 // Indicates if mobile device (if not detected, default behavior occurs which is acceptable)
 var isMobileDevice = false;
 
-// Speed up slideshow within blocks (begin -> end)
-var slideBlockBegin = ["G1090153", "I1040101", "I1060491", "I1110444", "I1150398", "N1080559", "N1140585", "N1340497", "N1400247", "N1410151"];
-var slideBlockEnd   = ["G1090195", "I1040294", "I1060566", "I1110495", "I1150466", "N1080657", "N1140624", "N1340588", "N1400393", "N1410262"];
-
 // Allow for override of default behavior in URL via query parameters
 if ("URLSearchParams" in window) {
   var urlParams = new URLSearchParams(window.location.search);
@@ -46,7 +42,7 @@ function getDescription(path) {
   // path is of format "*/file.jpg"
   // file is of format "yyyymmdd_picture-description" where yyyy is always four-digit year
 
-  // Process valid paths (must have directory separator and .jpg/.gif extension)
+  // Process valid paths (must have directory separator and .jpg extension)
   path = decodeURI(path);
   var index = path.lastIndexOf("/");
   if (index >= 0 && path.lastIndexOf(".jpg") > index) {
@@ -219,22 +215,21 @@ function slideshow() {
   // Set slide description
   var slideName = getDescription(slideshowElems[slideIndex-1].src);
 
-  // Speed up or slow down slideshow if slide is beginning/end of block
-  var index = slideName.trim().indexOf(" ");
-  if (index != -1) {
-    slideName = slideName.substring(0, index);
-  }
+  // Speed up or slow down slideshow if slide is middle/end of block
   var slideInterval = SLIDESHOW_INTERVAL;
-  if (slideBlockBegin.includes(slideName) && SLIDESHOW_INTERVAL > SLIDESHOW_BLOCK_INTERVAL) {
-    // Speed up slideshow at beginning of slide block
-    slideInterval = SLIDESHOW_BLOCK_INTERVAL;
-    clearInterval(slideshowTimeout);
-    slideshowTimeout = null;
-  } else if (slideBlockEnd.includes(slideName)) {
-    // Slow down slideshow at end of slide block
-    slideInterval = SLIDESHOW_INTERVAL;
-    clearInterval(slideshowTimeout);
-    slideshowTimeout = null;
+  var blockMatch = slideName.match(/\((\d+) of (\d+)\)/);
+  if (blockMatch) {
+    if (Number(blockMatch[1]) < Number(blockMatch[2])) {
+      // Speed up slideshow in middle of slide block
+      slideInterval = SLIDESHOW_BLOCK_INTERVAL;
+      clearInterval(slideshowTimeout);
+      slideshowTimeout = null;
+    } else {
+      // Slow down slideshow at end of slide block
+      // slideInterval = SLIDESHOW_INTERVAL;
+      clearInterval(slideshowTimeout);
+      slideshowTimeout = null;
+    }
   }
 
   // Play slideshow if paused, speeding up, or slowing down
